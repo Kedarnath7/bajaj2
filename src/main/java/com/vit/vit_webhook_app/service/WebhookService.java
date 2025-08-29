@@ -12,21 +12,19 @@ public class WebhookService {
 
     public void executeWebhookFlow() {
         try {
-            // Step 1: Generate webhook
+
             String generateUrl = "https://bfhldevapigw.healthrx.co.in/hiring/generateWebhook/JAVA";
             
-            // Create request body - REPLACE WITH YOUR ACTUAL DETAILS
             JSONObject requestBody = new JSONObject();
             requestBody.put("name", "Pinjala Kedarnath");
-            requestBody.put("regNo", "22BCE20529"); // e.g., "REG12345"
+            requestBody.put("regNo", "22BCE20529");
             requestBody.put("email", "kedarnathpinjala@gmail.com");
 
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
             
             HttpEntity<String> entity = new HttpEntity<>(requestBody.toString(), headers);
-            
-            // Send POST request
+
             ResponseEntity<String> response = restTemplate.exchange(
                 generateUrl, HttpMethod.POST, entity, String.class);
             
@@ -35,10 +33,7 @@ public class WebhookService {
                 String webhookUrl = responseJson.getString("webhook");
                 String accessToken = responseJson.getString("accessToken");
                 
-                // Directly use Question 1 SQL query (since regNo is odd)
                 String finalQuery = getQuestion1SqlQuery();
-                
-                // Submit solution
                 submitSolution(webhookUrl, accessToken, finalQuery);
             }
             
@@ -68,7 +63,6 @@ public class WebhookService {
 
     private void submitSolution(String webhookUrl, String accessToken, String finalQuery) {
         try {
-            // Create request body
             JSONObject requestBody = new JSONObject();
             requestBody.put("finalQuery", finalQuery);
 
@@ -78,7 +72,6 @@ public class WebhookService {
             
             HttpEntity<String> entity = new HttpEntity<>(requestBody.toString(), headers);
             
-            // Send POST request
             ResponseEntity<String> response = restTemplate.exchange(
                 webhookUrl, HttpMethod.POST, entity, String.class);
             
