@@ -43,23 +43,40 @@ public class WebhookService {
     }
 
     private String getQuestion1SqlQuery() {
-        return "SELECT " +
-               "    p.AMOUNT AS SALARY, " +
-               "    CONCAT(e.FIRST_NAME, ' ', e.LAST_NAME) AS NAME, " +
-               "    TIMESTAMPDIFF(YEAR, e.DOB, CURDATE()) AS AGE, " +
-               "    d.DEPARTMENT_NAME " +
-               "FROM " +
-               "    PAYMENTS p " +
-               "JOIN " +
-               "    EMPLOYEE e ON p.EMP_ID = e.EMP_ID " +
-               "JOIN " +
-               "    DEPARTMENT d ON e.DEPARTMENT = d.DEPARTMENT_ID " +
-               "WHERE " +
-               "    DAY(p.PAYMENT_TIME) != 1 " +
-               "ORDER BY " +
-               "    p.AMOUNT DESC " +
-               "LIMIT 1";
+    return "SELECT " +
+           "t.DEPARTMENT_NAME, " +
+           "t.SALARY, " +
+           "t.EMPLOYEE_NAME AS NAME, " +
+           "t.AGE " +
+           "FROM ( " +
+           "    SELECT d.DEPARTMENT_NAME, " +
+           "           SUM(p.AMOUNT) AS SALARY, " +
+           "           CONCAT(e.FIRST_NAME, ' ', e.LAST_NAME) AS EMPLOYEE_NAME, " +
+           "           TIMESTAMPDIFF(YEAR, e.DOB, CURDATE()) AS AGE, " +
+           "           e.EMP_ID, " +
+           "           d.DEPARTMENT_ID " +
+           "    FROM PAYMENTS p " +
+           "    JOIN EMPLOYEE e ON p.EMP_ID = e.EMP_ID " +
+           "    JOIN DEPARTMENT d ON e.DEPARTMENT = d.DEPARTMENT_ID " +
+           "    WHERE DAY(p.PAYMENT_TIME) != 1 " +
+           "    GROUP BY d.DEPARTMENT_NAME, e.EMP_ID, d.DEPARTMENT_ID " +
+           ") t " +
+           "JOIN ( " +
+           "    SELECT emp_total.DEPARTMENT_ID, " +
+           "           MAX(emp_total.SALARY) AS MAX_SALARY " +
+           "    FROM ( " +
+           "        SELECT e.EMP_ID, d.DEPARTMENT_ID, SUM(p.AMOUNT) AS SALARY " +
+           "        FROM PAYMENTS p " +
+           "        JOIN EMPLOYEE e ON p.EMP_ID = e.EMP_ID " +
+           "        JOIN DEPARTMENT d ON e.DEPARTMENT = d.DEPARTMENT_ID " +
+           "        WHERE DAY(p.PAYMENT_TIME) != 1 " +
+           "        GROUP BY d.DEPARTMENT_ID, e.EMP_ID " +
+           "    ) emp_total " +
+           "    GROUP BY emp_total.DEPARTMENT_ID " +
+           ") m ON t.DEPARTMENT_ID = m.DEPARTMENT_ID AND t.SALARY = m.MAX_SALARY " +
+           "ORDER BY t.DEPARTMENT_NAME;";
     }
+
 
     private void submitSolution(String webhookUrl, String accessToken, String finalQuery) {
         try {
